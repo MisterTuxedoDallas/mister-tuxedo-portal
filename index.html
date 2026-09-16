@@ -104,6 +104,7 @@ const STAFF_LOGINS = new Set(["staff", "admin", "mistertuxedo"]);
 const SKIP_TABS = new Set(["master submissions", "wedding_reference", "c"]);
 
 let allSheets = [];
+let weddingRefByLastName = {}; // lowercase last name -> gid (string)
 let viewStack = [];
 
 const loginScreen = document.getElementById("login-screen");
@@ -128,10 +129,24 @@ function weddingSheets() {
 async function loadSheets() {
     loginLoading.style.display = "block";
     try {
-        const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}?fields=sheets.properties&key=${API_KEY}`);
-        const data = await res.json();
-        if (!res.ok || data.error) throw new Error((data.error && data.error.message) || "Could not read the workbook.");
-        allSheets = (data.sheets || []).map(s => ({ title: s.properties.title, gid: s.properties.sheetId }));
+        const [metaRes, refRes] = await Promise.all([
+            fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}?fields=sheets.properties&key=${API_KEY}`),
+            fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${encodeURIComponent("Wedding_Reference!A2:B")}?key=${API_KEY}`)
+        ]);
+        const meta = await metaRes.json();
+        if (!metaRes.ok || meta.error) throw new Error((meta.error && meta.error.message) || "Could not read the workbook.");
+        allSheets = (meta.sheets || []).map(s => ({ title: s.properties.title, gid: s.properties.sheetId }));
+
+        const ref = await refRes.json();
+        weddingRefByLastName = {};
+        if (refRes.ok && !ref.error) {
+            (ref.values || []).forEach(row => {
+                const last = String(row[0] || "").trim().toLowerCase();
+                const gid = String(row[1] || "").trim();
+                if (!last || !gid || last === "groom last name") return;
+                weddingRefByLastName[last] = gid;
+            });
+        }
         loginLoading.style.display = "none";
     } catch (e) {
         loginLoading.style.display = "none";
@@ -140,10 +155,12 @@ async function loadSheets() {
 }
 
 function findSheetByLastName(name) {
+    // Dated tab titles (LastName MM.DD.YY) break last-word matching — use Wedding_Reference A→B.
     const search = name.trim().toLowerCase();
+    const gid = weddingRefByLastName[search];
+    if (!gid) return null;
     const sheets = weddingSheets();
-    return sheets.find(s => s.title.trim().toLowerCase() === search)
-        || sheets.find(s => s.title.trim().split(/\s+/).pop().toLowerCase() === search);
+    return sheets.find(s => String(s.gid) === String(gid)) || null;
 }
 
 function cell(rows, r, c) {
