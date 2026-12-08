@@ -76,9 +76,9 @@
         </div>
         <div class="login-box">
             <h3>Sign In</h3>
-            <p class="login-hint">Enter your <strong>last name</strong> and password <strong>2026</strong></p>
+            <p class="login-hint">Enter your <strong>last name</strong> and the password from your invitation.</p>
             <input type="text" id="username-input" placeholder="Last name (e.g. Blair)" autocomplete="username">
-            <input type="password" id="password-input" value="2026" autocomplete="current-password">
+            <input type="password" id="password-input" autocomplete="current-password">
             <button id="login-btn" class="btn-primary">Access Sheet</button>
             <div class="error" id="login-error"></div>
             <div class="loading" id="login-loading" style="display:none;">Loading weddings...</div>
@@ -99,7 +99,7 @@
 const API_KEY = "AIzaSyCEoZRtTKBA5ICMIwATMOKCpx7rNr-k104";
 const SPREADSHEET_ID = "1T3wznvxT6l5TdCljmDpubGjD_P4zAQBer0AmBReqzWs";
 const MEASURE_URL = "https://mistertuxedodallas.com/measurements";
-const PASSWORD = "2026";
+const PASSWORD = "Bond";
 const STAFF_LOGINS = new Set(["staff", "admin", "mistertuxedo"]);
 const SKIP_TABS = new Set(["master submissions", "wedding_reference", "c"]);
 
@@ -221,7 +221,7 @@ function goLogin() {
     loginScreen.style.display = "flex";
     appBody.innerHTML = "";
     usernameInput.value = "";
-    passwordInput.value = PASSWORD;
+    passwordInput.value = "";
     loginError.textContent = "";
     usernameInput.focus();
 }
@@ -362,7 +362,7 @@ function handleLogin() {
     const user = usernameInput.value.trim();
     const pass = passwordInput.value.trim();
     if (!user) { loginError.textContent = "Enter your last name."; return; }
-    if (pass !== PASSWORD) { loginError.textContent = "Password is 2026."; return; }
+    if (pass !== PASSWORD) { loginError.textContent = "Incorrect password."; return; }
     if (STAFF_LOGINS.has(user.toLowerCase())) {
         viewStack = [];
         renderStaff();

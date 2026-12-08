@@ -49,10 +49,10 @@
 
         <div class="login-box">
             <h3>Sign In</h3>
-            <p class="login-hint">Enter your <strong>last name</strong> and password <strong>2026</strong></p>
+            <p class="login-hint">Enter your <strong>last name</strong> and the password from your invitation.</p>
 
             <input type="text" id="username-input" placeholder="Last name (e.g. Blair)">
-            <input type="password" id="password-input" value="2026">
+            <input type="password" id="password-input">
 
             <button id="login-btn" class="btn-primary">Access Sheet</button>
             <div class="error" id="login-error"></div>
@@ -111,7 +111,7 @@
             const pass = passwordInput.value.trim();
 
             if (!user) { loginError.textContent = 'Enter your last name.'; return; }
-            if (pass !== '2026') { loginError.textContent = 'Password is 2026.'; return; }
+            if (pass !== 'Bond') { loginError.textContent = 'Incorrect password.'; return; }
 
             const match = findSheetByLastName(user);
             if (!match) { loginError.textContent = `No sheet for "${user}".`; return; }
@@ -133,7 +133,7 @@
             loginScreen.style.display = 'flex';
             iframe.src = '';
             usernameInput.value = '';
-            passwordInput.value = '2026';
+            passwordInput.value = '';
             loginError.textContent = '';
         }
 
