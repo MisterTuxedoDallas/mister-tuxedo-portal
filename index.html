@@ -126,6 +126,24 @@ function weddingSheets() {
     return allSheets.filter(s => !isSkipped(s.title));
 }
 
+function normalizeName(name) {
+    return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+// True when more than one upcoming dated tab (LastName MM.DD.YY, today or later in Central time) has this last name.
+function isSharedLastName(name) {
+    const search = normalizeName(name);
+    const parts = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" })
+        .formatToParts(new Date()).forEach(p => { parts[p.type] = p.value; });
+    const today = Number(parts.year + parts.month + parts.day);
+    return weddingSheets().filter(s => {
+        const m = s.title.trim().match(/^(.+?)\s+(\d{1,2})\.(\d{1,2})\.(\d{2})$/);
+        if (!m || normalizeName(m[1]) !== search) return false;
+        return (2000 + Number(m[4])) * 10000 + Number(m[2]) * 100 + Number(m[3]) >= today;
+    }).length > 1;
+}
+
 async function loadSheets() {
     loginLoading.style.display = "block";
     try {
@@ -141,7 +159,7 @@ async function loadSheets() {
         weddingRefByLastName = {};
         if (refRes.ok && !ref.error) {
             (ref.values || []).forEach(row => {
-                const last = String(row[0] || "").trim().toLowerCase();
+                const last = normalizeName(row[0]);
                 const gid = String(row[1] || "").trim();
                 if (!last || !gid || last === "groom last name") return;
                 weddingRefByLastName[last] = gid;
@@ -156,7 +174,7 @@ async function loadSheets() {
 
 function findSheetByLastName(name) {
     // Dated tab titles (LastName MM.DD.YY) break last-word matching — use Wedding_Reference A→B.
-    const search = name.trim().toLowerCase();
+    const search = normalizeName(name);
     const gid = weddingRefByLastName[search];
     if (!gid) return null;
     const sheets = weddingSheets();
@@ -368,6 +386,7 @@ function handleLogin() {
         renderStaff();
         return;
     }
+    if (isSharedLastName(user)) { loginError.textContent = "More than one wedding has this last name. Please enter the groom's full name (first and last)."; return; }
     const match = findSheetByLastName(user);
     if (!match) { loginError.textContent = `No sheet for "${user}".`; return; }
     viewStack = [];
